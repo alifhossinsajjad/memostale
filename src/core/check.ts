@@ -9,16 +9,26 @@ const TIER: Record<string, number> = { observation: 0, calculation: 1, analysis:
 
 type Check = Pick<Finding, "status" | "reason" | "before" | "after">;
 
-/** The run of neighbouring sentences that holds a quote longer than one sentence. */
+/** The smallest run of neighbouring sentences that holds a quote longer than one sentence. */
 function spanning(all: string[], quote: string): string[] {
-  const longest = sentences(quote).length + 2;
-  for (let size = 2; size <= longest; size++) {
-    for (let i = 0; i + size <= all.length; i++) {
-      const run = all.slice(i, i + size);
-      if (hasQuote(run.join(" "), quote)) return run;
-    }
+  const wanted = normalize(quote);
+  if (!wanted) return [];
+  // Search the whole text once, then turn the start and end of each match into sentence numbers.
+  const parts = all.map(normalize);
+  const text = parts.join(" ");
+  let best: string[] = [];
+  let first = 0;
+  let firstStart = 0; // where sentence `first` starts in `text`
+  for (let at = text.indexOf(wanted); at !== -1; at = text.indexOf(wanted, at + 1)) {
+    while (firstStart + parts[first]!.length < at + 1) firstStart += parts[first++]!.length + 1;
+    let last = first;
+    let lastEnd = firstStart + parts[first]!.length;
+    while (lastEnd < at + wanted.length) lastEnd += parts[++last]!.length + 1;
+    const run = all.slice(first, last + 1);
+    // hasQuote also checks for whole words, so "$5" does not match "$50".
+    if ((best.length === 0 || run.length < best.length) && hasQuote(run.join(" "), quote)) best = run;
   }
-  return [];
+  return best;
 }
 
 /** Compare one quoted entry with the new version of its document. */
