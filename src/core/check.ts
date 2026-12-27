@@ -9,42 +9,57 @@ const TIER: Record<string, number> = { observation: 0, calculation: 1, analysis:
 
 type Check = Pick<Finding, "status" | "reason" | "before" | "after">;
 
+/** The run of neighbouring sentences that holds a quote longer than one sentence. */
+function spanning(all: string[], quote: string): string[] {
+  const longest = sentences(quote).length + 2;
+  for (let size = 2; size <= longest; size++) {
+    for (let i = 0; i + size <= all.length; i++) {
+      const run = all.slice(i, i + size);
+      if (hasQuote(run.join(" "), quote)) return run;
+    }
+  }
+  return [];
+}
+
 /** Compare one quoted entry with the new version of its document. */
 export function checkQuote(quote: string, oldText: string, newText: string): Check {
   const oldSentences = sentences(oldText);
-  // Where the quote was: the sentence(s) holding it. A quote may also span several sentences.
-  const homes = oldSentences.filter((s) => hasQuote(s, quote));
-
-  if (homes.length === 0 && !hasQuote(oldSentences.join(" "), quote)) {
+  // Every sentence the quote touches. Agents often quote two or more sentences at once.
+  let homes = oldSentences.filter((s) => hasQuote(s, quote));
+  if (homes.length === 0) homes = spanning(oldSentences, quote);
+  if (homes.length === 0) {
     return { status: "unverified", reason: "The quote is not in the original document, so it cannot be compared." };
   }
 
   const newSentences = sentences(newText);
-  const newJoined = newSentences.join(" ");
-  if (homes.length === 0) {
-    if (hasQuote(newJoined, quote)) return { status: "fresh", reason: "The quote is still in the document." };
-    homes.push(quote);
-  }
-
   const kept = new Set(newSentences.map(normalize));
   const lost = homes.filter((h) => !kept.has(normalize(h)));
   if (lost.length === 0) return { status: "fresh", reason: "The quote and its sentence are unchanged." };
 
-  const before = lost[0]!;
   // Sentences that already existed elsewhere in the old version are not the new wording.
   const known = new Set(oldSentences.map(normalize));
-  const match = closest(before, newSentences.filter((s) => !known.has(normalize(s))));
-  if (match.score >= SAME_SENTENCE) {
+  const candidates = newSentences.filter((s) => !known.has(normalize(s)));
+  const matches = lost.map((s) => closest(s, candidates)).filter((m) => m.score >= SAME_SENTENCE);
+  const before = lost.join(" ");
+  if (matches.length > 0) {
+    const after = [...new Set(matches.map((m) => m.text))].join(" ");
     return {
       status: "changed",
-      reason: hasQuote(match.text, quote)
+      reason: hasQuote(after, quote)
         ? "The quote is still there, but the sentence around it changed."
         : "The quoted sentence now says something else.",
       before,
-      after: match.text,
+      after,
     };
   }
-  return { status: "missing", reason: "This statement is no longer in the document.", before };
+  return {
+    status: "missing",
+    reason:
+      lost.length < homes.length
+        ? "Part of the quoted text is no longer in the document."
+        : "This statement is no longer in the document.",
+    before,
+  };
 }
 
 /**
