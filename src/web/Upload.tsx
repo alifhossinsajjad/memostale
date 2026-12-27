@@ -100,7 +100,7 @@ export function Upload({ sampleState, sampleDocument, onChecked }: Props) {
 
   return (
     <section aria-labelledby="own-files" className="mt-12">
-      <h2 id="own-files" className="scroll-mt-6 text-xl font-semibold">
+      <h2 id="own-files" className="scroll-mt-6 font-serif text-3xl font-bold tracking-tight">
         Check your own files
       </h2>
       <p className="mt-1 text-soft">

@@ -39,7 +39,7 @@ Add `--json` for machine-readable output. The exit code is 1 when a note is stal
 npm run dev
 ```
 
-The page opens with the sample result and lets you check your own `state.json` and new documents. It shows `fresh` notes as "Unchanged". Everything runs in the browser, so your files are never uploaded. It is a static Next.js page and needs no environment variables or database.
+The page opens with the sample result and lets you check your own `state.json` and new documents. An impact map shows how each change reaches the conclusions and recommendations built on it. The page shows `fresh` notes as "Unchanged". Everything runs in the browser, so your files are never uploaded. It is a static Next.js page and needs no environment variables or database.
 
 ## How it works
 
