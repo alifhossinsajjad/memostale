@@ -1,0 +1,30 @@
+{
+  "name": "memostale",
+  "version": "0.1.0",
+  "description": "Finds AI memory that is out of date, and every conclusion built on it.",
+  "scripts": {
+    "demo": "tsx src/cli.ts sample/state.json sample/v2/service-agreement.md || true",
+    "check": "tsx src/cli.ts",
+    "test": "vitest run",
+    "typecheck": "tsc"
+  },
+  "keywords": [
+    "ai-agents",
+    "agent-memory",
+    "blackboard",
+    "mcp"
+  ],
+  "author": "MD Alif Mia",
+  "license": "MIT",
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "tsx": "^4.23.16",
+    "typescript": "^7.1.2",
+    "vitest": "^5.1.2"
+  },
+  "type": "module",
+  "private": true,
+  "engines": {
+    "node": ">=20"
+  }
+}

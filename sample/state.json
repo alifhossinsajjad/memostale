@@ -1,0 +1,253 @@
+{
+  "id": "d17e2e38",
+  "task": "Review the Bluepeak service agreement for Northwind Retail",
+  "iteration": 0,
+  "entries": [
+    {
+      "id": "e1",
+      "type": "observation",
+      "label": "Monthly fee",
+      "content": "The monthly fee is $4,000.",
+      "source": {
+        "document": "service-agreement.md",
+        "section": "1. Fees",
+        "evidence": "monthly service fee of $4,000"
+      },
+      "confidence": 1,
+      "status": "active",
+      "tags": [],
+      "created_by": "agent",
+      "iteration": 0,
+      "opens_questions": [],
+      "supports_entries": [],
+      "contradicts_entries": [],
+      "supersedes_entries": [],
+      "addresses_signals": []
+    },
+    {
+      "id": "e2",
+      "type": "observation",
+      "label": "Payment terms",
+      "content": "Invoices are due in 30 days.",
+      "source": {
+        "document": "service-agreement.md",
+        "section": "1. Fees",
+        "evidence": "Invoices are due within 30 days of receipt."
+      },
+      "confidence": 0.95,
+      "status": "active",
+      "tags": [],
+      "created_by": "agent",
+      "iteration": 0,
+      "opens_questions": [],
+      "supports_entries": [],
+      "contradicts_entries": [],
+      "supersedes_entries": [],
+      "addresses_signals": []
+    },
+    {
+      "id": "e3",
+      "type": "observation",
+      "label": "Initial term",
+      "content": "The contract runs for 24 months.",
+      "source": {
+        "document": "service-agreement.md",
+        "section": "2. Term",
+        "evidence": "The initial term of this Agreement is 24 months from 1 January 2027."
+      },
+      "confidence": 1,
+      "status": "active",
+      "tags": [],
+      "created_by": "agent",
+      "iteration": 0,
+      "opens_questions": [],
+      "supports_entries": [],
+      "contradicts_entries": [],
+      "supersedes_entries": [],
+      "addresses_signals": []
+    },
+    {
+      "id": "e4",
+      "type": "observation",
+      "label": "Notice period",
+      "content": "Either side can leave with 60 days notice.",
+      "source": {
+        "document": "service-agreement.md",
+        "section": "3. Termination",
+        "evidence": "terminate this Agreement with 60 days written notice"
+      },
+      "confidence": 1,
+      "status": "active",
+      "tags": [],
+      "created_by": "agent",
+      "iteration": 0,
+      "opens_questions": [],
+      "supports_entries": [],
+      "contradicts_entries": [],
+      "supersedes_entries": [],
+      "addresses_signals": []
+    },
+    {
+      "id": "e5",
+      "type": "observation",
+      "label": "Uptime promise",
+      "content": "The provider promises 99.9% uptime.",
+      "source": {
+        "document": "service-agreement.md",
+        "section": "4. Service Levels",
+        "evidence": "The Provider guarantees 99.9% monthly uptime."
+      },
+      "confidence": 1,
+      "status": "active",
+      "tags": [],
+      "created_by": "agent",
+      "iteration": 0,
+      "opens_questions": [],
+      "supports_entries": [],
+      "contradicts_entries": [],
+      "supersedes_entries": [],
+      "addresses_signals": []
+    },
+    {
+      "id": "e6",
+      "type": "observation",
+      "label": "Outage credit",
+      "content": "The client gets 10% back when uptime is missed.",
+      "source": {
+        "document": "service-agreement.md",
+        "section": "4. Service Levels",
+        "evidence": "the Client receives a credit of 10% of the monthly fee"
+      },
+      "confidence": 1,
+      "status": "active",
+      "tags": [],
+      "created_by": "agent",
+      "iteration": 0,
+      "opens_questions": [],
+      "supports_entries": [],
+      "contradicts_entries": [],
+      "supersedes_entries": [],
+      "addresses_signals": []
+    },
+    {
+      "id": "e7",
+      "type": "calculation",
+      "label": "Total cost",
+      "content": "Total cost over 24 months is $96,000.",
+      "source": null,
+      "confidence": 0.9500000000000001,
+      "status": "active",
+      "tags": [],
+      "created_by": "agent",
+      "iteration": 0,
+      "opens_questions": [],
+      "supports_entries": [
+        "e1",
+        "e3"
+      ],
+      "contradicts_entries": [],
+      "supersedes_entries": [],
+      "addresses_signals": []
+    },
+    {
+      "id": "e8",
+      "type": "calculation",
+      "label": "Exit cost",
+      "content": "Leaving early costs about $8,000 (two months of fees).",
+      "source": null,
+      "confidence": 0.8,
+      "status": "active",
+      "tags": [],
+      "created_by": "agent",
+      "iteration": 0,
+      "opens_questions": [],
+      "supports_entries": [
+        "e1",
+        "e4"
+      ],
+      "contradicts_entries": [],
+      "supersedes_entries": [],
+      "addresses_signals": []
+    },
+    {
+      "id": "e9",
+      "type": "analysis",
+      "label": "Budget fit",
+      "content": "The contract fits the $100,000 budget.",
+      "source": null,
+      "confidence": 0.9,
+      "status": "active",
+      "tags": [],
+      "created_by": "agent",
+      "iteration": 0,
+      "opens_questions": [],
+      "supports_entries": [
+        "e7"
+      ],
+      "contradicts_entries": [],
+      "supersedes_entries": [],
+      "addresses_signals": []
+    },
+    {
+      "id": "e10",
+      "type": "analysis",
+      "label": "Outage protection",
+      "content": "The client is protected if the service goes down.",
+      "source": null,
+      "confidence": 0.8500000000000001,
+      "status": "active",
+      "tags": [],
+      "created_by": "agent",
+      "iteration": 0,
+      "opens_questions": [],
+      "supports_entries": [
+        "e5",
+        "e6"
+      ],
+      "contradicts_entries": [],
+      "supersedes_entries": [],
+      "addresses_signals": []
+    },
+    {
+      "id": "e11",
+      "type": "strategy",
+      "label": "Recommendation",
+      "content": "Recommend signing the agreement.",
+      "source": null,
+      "confidence": 0.8,
+      "status": "active",
+      "tags": [],
+      "created_by": "agent",
+      "iteration": 0,
+      "opens_questions": [],
+      "supports_entries": [
+        "e9",
+        "e10"
+      ],
+      "contradicts_entries": [],
+      "supersedes_entries": [],
+      "addresses_signals": []
+    }
+  ],
+  "signals": [],
+  "documents": [
+    {
+      "id": "doc_1",
+      "name": "service-agreement.md",
+      "text": "# Service Agreement (fictional sample)\n\nThis Agreement is between Northwind Retail Ltd (\"Client\") and Bluepeak Software Ltd (\"Provider\").\n\n## 1. Fees\nThe Client shall pay a monthly service fee of $4,000. Invoices are due within 30 days of receipt.\n\n## 2. Term\nThe initial term of this Agreement is 24 months from 1 January 2027.\n\n## 3. Termination\nEither party may terminate this Agreement with 60 days written notice.\n\n## 4. Service Levels\nThe Provider guarantees 99.9% monthly uptime. If uptime falls below this level, the Client receives a credit of 10% of the monthly fee.\n\n## 5. Governing Law\nThis Agreement is governed by the laws of England and Wales.\n",
+      "sections": [
+        "Service Agreement (fictional sample)",
+        "1. Fees",
+        "2. Term",
+        "3. Termination",
+        "4. Service Levels",
+        "5. Governing Law"
+      ],
+      "sections_read": [],
+      "read_status": "unread"
+    }
+  ],
+  "metadata": {},
+  "created_at": "2026-12-27T05:42:24.441Z",
+  "updated_at": "2026-12-27T05:42:24.473Z"
+}
