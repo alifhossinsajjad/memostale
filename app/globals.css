@@ -15,8 +15,8 @@
   --color-unknown-tint: #eaecf0;
   --color-ok: #17663a;
   --color-ok-tint: #e4f4ea;
-  /* Words quoted from a contract are set in serif, everything else in sans. */
-  --font-quote: "Iowan Old Style", Charter, Georgia, "Times New Roman", serif;
+  /* Serif carries headings and words from the contract. Sans carries everything else. */
+  --font-serif: "Iowan Old Style", Charter, Georgia, "Times New Roman", serif;
 }
 
 @layer base {

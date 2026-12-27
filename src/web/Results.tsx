@@ -1,6 +1,7 @@
 import { useState, type Ref } from "react";
 import type { Finding, Report, Status } from "../core/index.js";
 import { wordDiff, type Part } from "./diff.js";
+import { ImpactMap } from "./ImpactMap.js";
 import type { Checked } from "./MemoStale.js";
 import { dependsOn, noteNames, ORDER, reviewList, STATUS_TEXT, summarise } from "./review.js";
 
@@ -27,18 +28,16 @@ export function Results({ report, own, headingRef, onBackToSample }: Props) {
 
   return (
     <section aria-labelledby="result" className="rounded-lg border border-line bg-white">
-      <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3 px-4 pt-4 sm:px-5">
+      <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3 px-4 pt-4 sm:px-6">
         <div className="min-w-0">
-          <h2 id="result" ref={headingRef} tabIndex={-1} className="scroll-mt-4 text-lg font-semibold outline-none">
-            {own ? "Your result" : "Sample result: a fictional service agreement"}
+          <h2 id="result" ref={headingRef} tabIndex={-1} className="scroll-mt-4 text-sm font-semibold text-soft outline-none">
+            {own ? "Your result" : "Sample result: a fictional service agreement, version 1 notes checked against version 2"}
           </h2>
-          <p className="mt-1 text-xl font-semibold text-balance">{summary.headline}</p>
-          {summary.recheck && <p className="mb-1 font-medium text-risk [overflow-wrap:anywhere]">{summary.recheck}</p>}
-          {own ? (
-            <OwnSummary own={own} />
-          ) : (
-            <p className="text-sm text-soft">The notes were made from version 1 and checked against version 2.</p>
-          )}
+          <p className="mt-1 font-serif text-2xl leading-tight font-bold tracking-tight text-balance sm:text-[1.75rem]">
+            {summary.headline}
+          </p>
+          {summary.recheck && <p className="mt-1 font-medium text-risk [overflow-wrap:anywhere]">{summary.recheck}</p>}
+          {own && <OwnSummary own={own} />}
         </div>
         <div className="flex flex-wrap gap-2">
           {own && (
@@ -50,18 +49,20 @@ export function Results({ report, own, headingRef, onBackToSample }: Props) {
         </div>
       </div>
 
-      <ul aria-label="Number of notes by status" className="mt-3 grid grid-cols-[auto_auto_auto] gap-y-2 whitespace-nowrap border-y border-line px-2 py-2 sm:grid-cols-5 sm:px-3">
+      <ImpactMap report={report} names={names} anchors={anchors} />
+
+      <ul aria-label="Number of notes by status" className="mt-5 grid grid-cols-[auto_auto_auto] gap-y-2 max-[359px]:grid-cols-2 whitespace-nowrap border-y border-line bg-page px-2 py-3 sm:grid-cols-5 sm:px-4">
         {groups.map(({ status, notes }) => {
           const body = (
             <>
-              <span className={`text-2xl font-semibold tabular-nums ${COLOUR[status].text}`}>{notes.length}</span>{" "}
+              <span className={`font-serif text-3xl font-bold tabular-nums ${COLOUR[status].text}`}>{notes.length}</span>{" "}
               <span className="text-sm font-medium">{STATUS_TEXT[status].label}</span>
             </>
           );
           return (
             <li key={status}>
               {notes.length > 0 ? (
-                <a href={`#group-${status}`} className="block rounded px-2 py-0.5 hover:bg-page">
+                <a href={`#group-${status}`} className="block rounded px-2 py-0.5 hover:bg-white">
                   {body}
                 </a>
               ) : (
@@ -76,10 +77,10 @@ export function Results({ report, own, headingRef, onBackToSample }: Props) {
         .filter((g) => g.notes.length > 0)
         .map(({ status, notes }) => (
           <section key={status} aria-labelledby={`group-${status}`} className="border-line not-first:border-t">
-            <div className="px-4 pt-4 sm:px-5">
-              <h3 id={`group-${status}`} className="scroll-mt-4 font-semibold">
-                <span className={COLOUR[status].text}>{STATUS_TEXT[status].label}</span>
-                <span className="ml-2 text-sm font-normal text-soft">{STATUS_TEXT[status].meaning}</span>
+            <div className="px-4 pt-7 pb-1 sm:px-6">
+              <h3 id={`group-${status}`} className="scroll-mt-4">
+                <span className={`font-serif text-2xl font-bold ${COLOUR[status].text}`}>{STATUS_TEXT[status].label}</span>
+                <span className="ml-3 text-sm text-soft">{STATUS_TEXT[status].meaning}</span>
               </h3>
             </div>
             <ul className="divide-y divide-line">
@@ -126,7 +127,7 @@ function Chip({ status }: { status: Status }) {
 
 function Note({ note, name, anchor, children }: { note: Finding; name: string; anchor: string; children?: React.ReactNode }) {
   return (
-    <li id={anchor} tabIndex={-1} className="scroll-mt-4 px-4 py-3.5 -outline-offset-2 target:bg-[#eef4fc] sm:px-5">
+    <li id={anchor} tabIndex={-1} className="scroll-mt-4 px-4 py-4 -outline-offset-2 target:bg-[#eef4fc] sm:px-6">
       <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1 [overflow-wrap:anywhere]">
         <h4 className="font-semibold">{name}</h4>
         {name !== note.content && <p className="text-soft">AI’s note: {note.content}</p>}
@@ -144,14 +145,14 @@ function Wording({ note }: { note: Finding }) {
     <dl className="mt-2.5 grid gap-2.5 md:grid-cols-2">
       <div className="rounded-md bg-page px-3.5 py-2.5">
         <dt className="text-sm font-medium text-soft">Old wording</dt>
-        <dd className="mt-0.5 font-quote text-[1.0625rem] leading-relaxed [overflow-wrap:anywhere]">
+        <dd className="mt-0.5 font-serif text-[1.0625rem] leading-relaxed [overflow-wrap:anywhere]">
           {diff ? <Marked parts={diff.before} className="bg-stale-tint text-stale line-through" /> : note.before}
         </dd>
       </div>
       <div className="rounded-md bg-page px-3.5 py-2.5">
         <dt className="text-sm font-medium text-soft">New wording</dt>
         {diff ? (
-          <dd className="mt-0.5 font-quote text-[1.0625rem] leading-relaxed [overflow-wrap:anywhere]">
+          <dd className="mt-0.5 font-serif text-[1.0625rem] leading-relaxed [overflow-wrap:anywhere]">
             <Marked parts={diff.after} className="bg-ok-tint font-semibold text-ok underline underline-offset-3" />
           </dd>
         ) : (
