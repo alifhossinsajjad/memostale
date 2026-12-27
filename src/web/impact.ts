@@ -1,4 +1,5 @@
 import type { Finding, Report } from "../core/index.js";
+import { shortText } from "./review.js";
 
 /** More than this cannot be drawn clearly, so the page points to the list instead. */
 export const MAX_NOTES = 12;
@@ -140,8 +141,43 @@ export interface Drawing {
   height: number;
 }
 
-const NOTE_HEIGHT = 78;
-const RECOMMENDATION_HEIGHT = 148;
+const TITLE_LINE = 20;
+/** Titles up to this length fit on one line beside the status. */
+const ONE_LINE_TITLE = 17;
+/** Recommendations up to this length are set in the largest type. */
+const LARGE_TEXT = 36;
+
+/** What a recommendation box says: a small title and the large text, never the same words twice. */
+export function recommendationText(note: Finding): { title: string; text: string } {
+  const text = shortText(note);
+  const label = typeof note.label === "string" ? note.label.trim() : "";
+  const title = label && text === note.content.trim() ? label : "Recommendation";
+  return { title: title === text ? "" : title, text };
+}
+
+/** How many lines the large text may use, and whether it needs the smaller size. */
+export function recommendationLines(text: string, across: boolean, narrow = false): { lines: number; small: boolean } {
+  if (text.length <= LARGE_TEXT) return { lines: across ? 3 : 2, small: false };
+  return { lines: Math.ceil(text.length / (narrow ? 10 : across ? 14 : 20)) + (across ? 0 : 1), small: true };
+}
+
+/** In a full-width map the boxes are too narrow for the status beside the title, so it goes above. */
+export const statusAbove = (columns: number) => columns >= MAX_COLUMNS;
+
+/** Box height in pixels, from the text it has to hold. `name` is the title of an ordinary note. */
+export function boxHeight(note: Finding, name: string, across: boolean, columns = 1): number {
+  const narrow = across && statusAbove(columns);
+  const above = narrow ? TITLE_LINE : 0;
+  const second = (title: string) => (title.length > ONE_LINE_TITLE ? TITLE_LINE : 0);
+  if (isRecommendation(note)) {
+    const { title, text } = recommendationText(note);
+    const { lines, small } = recommendationLines(text, across, narrow);
+    return (small ? 48 + 24 * lines : across ? 148 : 104) + second(title) + above;
+  }
+  const titleOnly = note.status === "at_risk" && name === note.content;
+  return 78 + (titleOnly ? 0 : second(name)) + above;
+}
+
 const GAP = 18;
 const COLUMN_GAP = 5;
 const round = (n: number) => Math.round(n * 100) / 100;
@@ -156,11 +192,14 @@ interface Cell {
   after: Cell[];
 }
 
+type Names = Map<string, string>;
+const nameOf = (names: Names, note: Finding) => names.get(note.id) ?? note.label;
+
 /** Left-to-right drawing. x and w are percentages of the width, y and h are pixels. */
-export function drawAcross(columns: Finding[][], links: Link[]): Drawing {
+export function drawAcross(columns: Finding[][], links: Link[], names: Names = new Map()): Drawing {
   const columnOf = new Map(columns.flatMap((notes, c) => notes.map((f) => [f.id, c] as const)));
   let grid: Cell[][] = columns.map((notes) =>
-    notes.map((f) => ({ key: f.id, h: isRecommendation(f) ? RECOMMENDATION_HEIGHT : NOTE_HEIGHT, y: 0, before: [], after: [] })),
+    notes.map((f) => ({ key: f.id, h: boxHeight(f, nameOf(names, f), true, columns.length), y: 0, before: [], after: [] })),
   );
   const cells = new Map(grid.flat().map((c) => [c.key, c]));
 
@@ -266,10 +305,10 @@ const LANE = 9;
 const CORNER = 5;
 
 /** Top-to-bottom drawing: one note per row, lines in a gutter on the left. All pixels. */
-export function drawDown(columns: Finding[][], links: Link[]): Drawing & { gutter: number } {
+export function drawDown(columns: Finding[][], links: Link[], names: Names = new Map()): Drawing & { gutter: number } {
   let y = 0;
   const rows = columns.flat().map((note) => {
-    const h = isRecommendation(note) ? 104 : NOTE_HEIGHT;
+    const h = boxHeight(note, nameOf(names, note), false);
     const row = { note, y, h };
     y += h + ROW_GAP;
     return row;

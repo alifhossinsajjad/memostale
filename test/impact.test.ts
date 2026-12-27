@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { checkBlackboard, parseBlackboard, type Entry, type Finding, type Report } from "../src/core/index.js";
 import { keyDifference } from "../src/web/diff.js";
-import { buildImpact, drawAcross, drawDown, MAX_NOTES, pathThrough, type Impact, type Link } from "../src/web/impact.js";
+import { boxHeight, buildImpact, drawAcross, drawDown, MAX_NOTES, pathThrough, recommendationText, type Impact, type Link } from "../src/web/impact.js";
 
 const read = (p: string) => readFileSync(new URL(`../sample/${p}`, import.meta.url), "utf8");
 const sample = checkBlackboard(parseBlackboard(read("state.json")), [
@@ -112,7 +112,13 @@ describe("following a path", () => {
   it("does not include a side branch", () => expect(pathThrough("e8", links).notes).toEqual(new Set(["e8", "e1", "e4"])));
 });
 
+const longText = (r: Report): Report => ({
+  ...r,
+  findings: r.findings.map((f, i) => ({ ...f, label: i % 3 ? `A long title for note ${f.id} that needs two lines` : f.label, content: "A long conclusion. ".repeat(20) })),
+});
 const SHAPES: [string, Report][] = [
+  ["long titles and texts", longText(report(["f1>a", "f2>a", "f2>b", "a>c", "b>r1", "c>r1", "f3>r2"]))],
+  ["long texts in five columns", longText(report(["f1>a", "a>b", "b>c", "c>r1", "f2>r1"]))],
   ["the sample", sample],
   ["a link that skips columns", report(["f1>a", "a>b", "b>r1", "f1>r1", "f2>b", "f3>r1"])],
   ["crossing links", report(["f1>c", "f2>b", "f3>a", "a>r1", "b>r1", "c>r2"])],
@@ -149,6 +155,30 @@ describe.each(SHAPES)("drawing %s", (_, r) => {
     const y = new Map(boxes.map((b) => [b.note.id, b.y]));
     for (const { link } of lines) expect(y.get(link.to)!).toBeGreaterThan(y.get(link.from)!);
     expect(gutter).toBeLessThan(120);
+  });
+});
+
+describe("text in the boxes", () => {
+  const note = (label: string, content: string, type = "strategy") => ({ id: "n", status: "at_risk", type, label, content }) as Finding;
+  const long = "Do not sign as drafted because of cost. ".repeat(5);
+
+  it("shows a short recommendation in full under its label", () =>
+    expect(recommendationText(note("Advice", "Sign it."))).toEqual({ title: "Advice", text: "Sign it." }));
+  it("shows the label once when it replaces a long text", () => {
+    expect(recommendationText(note("Do not sign", long))).toEqual({ title: "Recommendation", text: "Do not sign" });
+    expect(recommendationText(note("Recommendation", long))).toEqual({ title: "", text: "Recommendation" });
+  });
+  it("shows the first words when there is no label", () => expect(recommendationText(note("", long)).text).toMatch(/^Do not sign.*…$/));
+  it("keeps the heights of the sample", () => {
+    const heights = (across: boolean) => sample.findings.filter((f) => f.status !== "fresh").map((f) => boxHeight(f, f.label, across, 4));
+    expect(heights(true)).toEqual([78, 78, 78, 78, 78, 78, 78, 148]);
+    expect(heights(false)).toEqual([78, 78, 78, 78, 78, 78, 78, 104]);
+  });
+  it("makes room for a second title line and for longer recommendations", () => {
+    const analysis = note("Termination right cuts both ways", long, "analysis");
+    expect(boxHeight(analysis, analysis.label, true, 4)).toBe(98);
+    expect(boxHeight(note("", long), "", true, 4)).toBeGreaterThan(148);
+    expect(boxHeight(note("", long), "", false)).toBeGreaterThan(104);
   });
 });
 

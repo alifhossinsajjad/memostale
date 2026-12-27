@@ -23,6 +23,26 @@ export function noteNames(findings: Finding[]): Map<string, string> {
   );
 }
 
+/** Longer recommendations are shown by their label where space is short. */
+export const SHORT = 100;
+
+/** A note's text when it is short, otherwise its label, otherwise its first words. */
+export function shortText(note: Pick<Finding, "label" | "content">): string {
+  const content = note.content.trim();
+  if (content.length <= SHORT) return content;
+  const label = typeof note.label === "string" ? note.label.trim() : "";
+  return cutAtWord(label || content);
+}
+
+/** At most SHORT characters, ending after a whole word. Only a single huge word is cut inside. */
+function cutAtWord(text: string): string {
+  if (text.length <= SHORT) return text;
+  const start = text.slice(0, SHORT); // one character more than fits beside the "…"
+  const space = start.search(/\s\S*$/);
+  const kept = space > 0 ? start.slice(0, space) : start.slice(0, -1).replace(/[\uD800-\uDBFF]$/, "");
+  return `${kept.replace(/[\s,;:.–—-]+$/, "")}…`;
+}
+
 /** The notes this one builds on, those needing attention first. */
 export function dependsOn(report: Report, id: string): Finding[] {
   const ids = new Set(report.links.filter((l) => l.to === id).map((l) => l.from));
@@ -48,7 +68,7 @@ export function summarise(report: Report): { headline: string; recheck: string }
   else if (counts.unverified > 0) headline = `No out-of-date notes were found, but ${notes(counts.unverified)} could not be checked.`;
   else headline = "No out-of-date notes were found.";
 
-  const quoted = findings.filter((f) => f.status === "at_risk" && f.type === "strategy").map((f) => `“${f.content}”`);
+  const quoted = findings.filter((f) => f.status === "at_risk" && f.type === "strategy").map((f) => `“${shortText(f)}”`);
   const list = quoted.length > 1 ? `${quoted.slice(0, -1).join(", ")} and ${quoted.at(-1)}` : quoted.join("");
   return { headline, recheck: list && `Check again before relying on: ${list}` };
 }

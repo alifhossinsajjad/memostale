@@ -1,7 +1,7 @@
-import { useMemo, useState } from "react";
+import { useMemo, useState, type CSSProperties } from "react";
 import type { Finding, Report } from "../core/index.js";
 import { keyDifference } from "./diff.js";
-import { buildImpact, drawAcross, drawDown, isRecommendation, MAX_COLUMNS, pathThrough, type Drawing } from "./impact.js";
+import { buildImpact, drawAcross, drawDown, isRecommendation, MAX_COLUMNS, pathThrough, recommendationLines, recommendationText, statusAbove, type Drawing } from "./impact.js";
 import { STATUS_TEXT } from "./review.js";
 
 interface Props {
@@ -14,8 +14,8 @@ interface Props {
 export function ImpactMap({ report, names, anchors }: Props) {
   const impact = useMemo(() => buildImpact(report), [report]);
   const drawings = useMemo(
-    () => impact.kind === "map" && { across: drawAcross(impact.columns, impact.links), down: drawDown(impact.columns, impact.links) },
-    [impact],
+    () => impact.kind === "map" && { across: drawAcross(impact.columns, impact.links, names), down: drawDown(impact.columns, impact.links, names) },
+    [impact, names],
   );
   const [hovered, setHovered] = useState<string | null>(null);
   const [focused, setFocused] = useState<string | null>(null);
@@ -59,11 +59,13 @@ export function ImpactMap({ report, names, anchors }: Props) {
         );
       });
 
-  const item = (note: Finding) => (
+  const item = (note: Finding, across: boolean) => (
     <>
       <MapNote
         note={note}
         name={names.get(note.id)!}
+        across={across}
+        above={across && statusAbove(columns.length)}
         selected={selected === note.id}
         dimmed={path !== null && !path.notes.has(note.id)}
         onHover={(on) => setHovered(on ? note.id : null)}
@@ -96,7 +98,7 @@ export function ImpactMap({ report, names, anchors }: Props) {
 
       {wide && (
         <div className="hidden lg:block">
-          <div aria-hidden className="relative h-6 text-sm font-medium text-soft">
+          <div aria-hidden className="relative h-6 text-sm font-medium whitespace-nowrap text-soft">
             <span className="absolute left-0">What changed</span>
             <span className="absolute" style={{ left: `${drawings.across.boxes.find((b) => columns[1]!.includes(b.note))!.x}%` }}>
               {endsWithRecommendation && columns.length === 2 ? "Recommendation at risk" : "Conclusions built on it"}
@@ -119,7 +121,7 @@ export function ImpactMap({ report, names, anchors }: Props) {
             <ul>
               {drawings.across.boxes.map((b) => (
                 <li key={b.note.id} className="absolute" style={{ left: `${b.x}%`, width: `${b.w}%`, top: b.y, height: b.h }}>
-                  {item(b.note)}
+                  {item(b.note, true)}
                 </li>
               ))}
             </ul>
@@ -134,7 +136,7 @@ export function ImpactMap({ report, names, anchors }: Props) {
         <ul>
           {drawings.down.boxes.map((b) => (
             <li key={b.note.id} className="absolute right-0" style={{ left: b.x, top: b.y, height: b.h }}>
-              {item(b.note)}
+              {item(b.note, false)}
             </li>
           ))}
         </ul>
@@ -153,6 +155,10 @@ export function ImpactMap({ report, names, anchors }: Props) {
 function MapNote(props: {
   note: Finding;
   name: string;
+  /** Left-to-right map, or top-to-bottom. */
+  across: boolean;
+  /** Status on its own line above the title. */
+  above: boolean;
   selected: boolean;
   dimmed: boolean;
   onHover: (on: boolean) => void;
@@ -161,6 +167,7 @@ function MapNote(props: {
 }) {
   const { note, name } = props;
   const recommendation = isRecommendation(note);
+  const big = recommendation ? recommendationText(note) : null;
   const look = recommendation
     ? "bg-risk text-white"
     : note.status === "at_risk"
@@ -179,41 +186,55 @@ function MapNote(props: {
         props.selected ? "ring-2 ring-ink" : ""
       } ${props.dimmed ? "opacity-35" : ""}`}
     >
-      <span className="flex w-full items-baseline justify-between gap-2 text-sm">
-        {/* A note without a label is named by its text, which gets a second line. */}
-        <span className={`font-semibold [overflow-wrap:anywhere] ${name === note.content ? "line-clamp-2" : "line-clamp-1"}`}>{name}</span>
+      <span className={`flex w-full shrink-0 text-sm ${props.above ? "flex-col-reverse" : "items-baseline justify-between gap-2"}`}>
+        <span className="line-clamp-2 font-semibold [overflow-wrap:anywhere]">{big ? big.title : name}</span>
         <span
-          className={`shrink-0 text-xs font-semibold ${recommendation ? "text-white" : note.status === "at_risk" ? "text-risk" : "text-stale"}`}
+          className={`shrink-0 text-xs font-semibold ${props.above ? "leading-5" : ""} ${recommendation ? "text-white" : note.status === "at_risk" ? "text-risk" : "text-stale"}`}
         >
           {STATUS_TEXT[note.status].label}
         </span>
       </span>
-      {note.status === "changed" ? (
-        <Difference note={note} />
+      {big ? (
+        <LargeText text={big.text} across={props.across} narrow={props.above} />
+      ) : note.status === "changed" ? (
+        <Difference note={note} narrow={props.above} />
       ) : note.status === "missing" ? (
         <span className="mt-1 font-serif text-xl font-bold text-stale">Removed</span>
       ) : (
         name !== note.content && (
-          <span
-            className={
-              recommendation
-                ? "mt-1 line-clamp-2 font-serif text-xl leading-snug font-bold [overflow-wrap:anywhere] lg:mt-2 lg:line-clamp-3 lg:text-2xl lg:leading-tight"
-                : "mt-0.5 line-clamp-2 text-sm leading-snug text-soft [overflow-wrap:anywhere]"
-            }
-          >
-            {note.content}
-          </span>
+          <span className="mt-0.5 line-clamp-2 text-sm leading-snug text-soft [overflow-wrap:anywhere]">{note.content}</span>
         )
       )}
     </button>
   );
 }
 
-function Difference({ note }: { note: Finding }) {
+/** The recommendation itself. The type shrinks when needed so that its longest word fits on one line. */
+function LargeText({ text, across, narrow }: { text: string; across: boolean; narrow: boolean }) {
+  const { lines, small } = recommendationLines(text, across, narrow);
+  const longest = Math.max(...text.split(/\s+/).map((word) => word.length));
+  const size = small ? 1.125 : across ? 1.5 : 1.25;
+  const style: CSSProperties = {
+    fontSize: `clamp(0.875rem, ${Math.round(16000 / longest) / 100}cqw, ${size}rem)`,
+    WebkitLineClamp: lines,
+  };
+  return (
+    <span className={`block w-full [container-type:inline-size] ${across ? "mt-2" : "mt-1"}`}>
+      <span
+        style={style}
+        className={`line-clamp-[1] font-serif font-bold [overflow-wrap:anywhere] ${small ? "leading-[1.3]" : across ? "leading-tight" : "leading-snug"}`}
+      >
+        {text}
+      </span>
+    </span>
+  );
+}
+
+function Difference({ note, narrow }: { note: Finding; narrow: boolean }) {
   const d = keyDifference(note.before ?? "", note.after ?? "");
   const long = d.old.length + d.new.length > 18;
   return (
-    <span className={`mt-1 line-clamp-2 font-serif font-bold [overflow-wrap:anywhere] ${long ? "text-sm leading-snug" : "text-xl"}`}>
+    <span className={`mt-1 line-clamp-2 font-serif font-bold [overflow-wrap:anywhere] ${long ? "text-sm leading-snug" : narrow ? "text-base leading-[1.15]" : "text-xl"}`}>
       {d.old && d.new ? (
         <>
           <span className="sr-only">from </span>

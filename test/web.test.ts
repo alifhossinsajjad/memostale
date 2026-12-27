@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { checkBlackboard, parseBlackboard, type Finding, type Status } from "../src/core/index.js";
 import { wordDiff } from "../src/web/diff.js";
 import { matchDocuments, originalNames, readTextFile, SKIP } from "../src/web/documents.js";
-import { noteNames, reviewList, STATUS_TEXT, summarise } from "../src/web/review.js";
+import { noteNames, reviewList, SHORT, shortText, STATUS_TEXT, summarise } from "../src/web/review.js";
 
 const read = (p: string) => readFileSync(new URL(`../sample/${p}`, import.meta.url), "utf8");
 const board = parseBlackboard(read("state.json"));
@@ -129,6 +129,35 @@ describe("summary sentence", () => {
     expect(make(["changed"], ["A.", "B."]).recheck).toBe("Check again before relying on: “A.” and “B.”");
     expect(make(["changed"], ["A.", "B.", "C."]).recheck).toBe("Check again before relying on: “A.”, “B.” and “C.”");
     expect(make(["changed", "at_risk"]).recheck).toBe("");
+  });
+});
+
+describe("short version of a long note", () => {
+  const long = "Do not sign this agreement as drafted, because the total cost is over budget and several important terms are missing.";
+  const recommend = (label: string, content: string) => {
+    const f = { id: "r", status: "at_risk", type: "strategy", label, content } as Finding;
+    return { task: "", counts: { changed: 1, missing: 0, at_risk: 1, unverified: 0, fresh: 0 }, findings: [f], links: [] };
+  };
+
+  it("keeps text of up to 100 characters", () => {
+    const exact = "a".repeat(48) + " b " + "c".repeat(49);
+    expect([exact.length, SHORT]).toEqual([100, 100]);
+    expect(shortText({ label: "Label", content: exact })).toBe(exact);
+    expect(shortText({ label: "Label", content: `${exact}d` })).toBe("Label");
+  });
+  it("cuts text without a label after a whole word", () => {
+    const text = shortText({ label: " ", content: long });
+    expect(text).toBe("Do not sign this agreement as drafted, because the total cost is over budget and several important…");
+    expect(text.length).toBeLessThanOrEqual(100);
+  });
+  it("drops punctuation before the cut", () =>
+    expect(shortText({ label: "", content: `${"a".repeat(60)}, ${"b".repeat(60)}` })).toBe(`${"a".repeat(60)}…`));
+  it("cuts inside a word only when there is just one", () => expect(shortText({ label: "", content: "x".repeat(300) })).toBe(`${"x".repeat(99)}…`));
+  it("is used in the summary, while the copied list keeps the full text", () => {
+    expect(summarise(recommend("Do not sign", long)).recheck).toBe("Check again before relying on: “Do not sign”");
+    expect(summarise(recommend("", long)).recheck).toContain("several important…”");
+    expect(reviewList(recommend("Do not sign", long))).toContain(`Note: ${long}`);
+    expect(reviewList(recommend("", long))).toContain(long);
   });
 });
 

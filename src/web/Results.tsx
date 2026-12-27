@@ -1,4 +1,4 @@
-import { useState, type Ref } from "react";
+import { useMemo, useState, type Ref } from "react";
 import type { Finding, Report, Status } from "../core/index.js";
 import { wordDiff, type Part } from "./diff.js";
 import { ImpactMap } from "./ImpactMap.js";
@@ -21,7 +21,7 @@ interface Props {
 }
 
 export function Results({ report, own, headingRef, onBackToSample }: Props) {
-  const names = noteNames(report.findings);
+  const names = useMemo(() => noteNames(report.findings), [report]);
   const anchors = new Map(report.findings.map((f, i) => [f.id, `note-${i + 1}`]));
   const summary = summarise(report);
   const groups = ORDER.map((status) => ({ status, notes: report.findings.filter((f) => f.status === status) }));
