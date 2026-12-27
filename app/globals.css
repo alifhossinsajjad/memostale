@@ -1,0 +1,38 @@
+@import "tailwindcss";
+@source "../src/web";
+
+@theme {
+  --color-page: #f7f8fa;
+  --color-ink: #16243a;
+  --color-soft: #4d5a6e;
+  --color-line: #d9dee6;
+  --color-action: #1f4f8f;
+  --color-stale: #ab2317;
+  --color-stale-tint: #fdecea;
+  --color-risk: #994400;
+  --color-risk-tint: #fff0df;
+  --color-unknown: #4b5563;
+  --color-unknown-tint: #eaecf0;
+  --color-ok: #17663a;
+  --color-ok-tint: #e4f4ea;
+  /* Words quoted from a contract are set in serif, everything else in sans. */
+  --font-quote: "Iowan Old Style", Charter, Georgia, "Times New Roman", serif;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+  }
+  body {
+    @apply bg-page text-ink antialiased;
+  }
+  :focus-visible {
+    outline: 3px solid var(--color-action);
+    outline-offset: 2px;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+  }
+}

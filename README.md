@@ -18,7 +18,7 @@ It reads the `state.json` files written by [Blackboard MCP](https://github.com/d
 
 ## Try it
 
-Needs Node.js 20 or newer.
+Needs Node.js 20.9 or newer.
 
 ```bash
 npm install
@@ -32,6 +32,14 @@ npm run check -- .blackboard/<id>/state.json path/to/contract.md
 ```
 
 Add `--json` for machine-readable output. The exit code is 1 when a note is stale, so it can fail a CI job.
+
+## Website
+
+```bash
+npm run dev
+```
+
+The page opens with the sample result and lets you check your own `state.json` and new documents. It shows `fresh` notes as "Unchanged". Everything runs in the browser, so your files are never uploaded. It is a static Next.js page and needs no environment variables or database.
 
 ## How it works
 
