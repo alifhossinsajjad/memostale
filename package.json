@@ -7,9 +7,9 @@
     "check": "tsx src/cli.ts",
     "test": "vitest run",
     "typecheck": "next typegen && tsc",
-    "dev": "next dev",
-    "build": "next build",
-    "start": "next start"
+    "dev": "node init && next dev",
+    "build": "node init && next build",
+    "start": "node init && next start"
   },
   "keywords": [
     "ai-agents",

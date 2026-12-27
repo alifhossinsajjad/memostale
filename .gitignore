@@ -1,8 +1,8 @@
 node_modules
 .next
-.env*
 .DS_Store
-.env
 next-env.d.ts
 *.tsbuildinfo
 AGENTS.md
+.vercel
+config.bat
