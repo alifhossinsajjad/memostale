@@ -71,6 +71,40 @@ describe("dependencies", () => {
   });
 });
 
+describe("source documents cited by id", () => {
+  const cite = (document: string): Entry => ({ id: "e1", type: "observation", content: "x", source: { document, evidence: "The fee is $5" } });
+  const doc = (id: string | undefined, name: string, text = "The fee is $5.") => ({ ...(id && { id }), name, text });
+  const check = (document: string, documents: Blackboard["documents"], name = "a.md") =>
+    checkBlackboard({ entries: [cite(document)], documents }, [{ name, text: "The fee is $9." }]).findings[0]!;
+
+  it("finds the document by id and shows its name", () => {
+    expect(check("doc_1", [doc("doc_1", "a.md")])).toMatchObject({ status: "changed", document: "a.md" });
+    expect(check(" doc_1 ", [doc("doc_1", "a.md")])).toMatchObject({ status: "changed", document: "a.md" });
+  });
+  it("still finds it by name", () => {
+    expect(check("A.md", [doc("doc_1", "a.md")]).status).toBe("changed");
+    expect(check("a.md", [doc(undefined, "a.md")]).status).toBe("changed");
+  });
+  it("uses exactly the cited document when a name is registered twice", () => {
+    const twice = [doc("doc_1", "a.md", "Nothing here."), doc("doc_2", "a.md")];
+    expect(check("doc_1", twice).status).toBe("unverified");
+    expect(check("doc_2", twice).status).toBe("changed");
+    expect(check("a.md", twice).status).toBe("changed");
+  });
+  it("prefers an id over another document's name", () =>
+    expect(check("doc_1", [doc("doc_2", "doc_1"), doc("doc_1", "a.md")]).document).toBe("a.md"));
+  it("is unverified for an unknown id or a missing new version", () => {
+    expect(check("doc_9", [doc("doc_1", "a.md")]).reason).toBe("The original document is not on the blackboard.");
+    expect(check("doc_1", [doc("doc_1", "a.md")], "b.md").reason).toBe("No new version of this document was given.");
+  });
+  it("gives the sample the same result when it cites ids", () => {
+    const board = parseBlackboard(read("state.json"));
+    const byId = { ...board, entries: board.entries.map((e) => (e.source ? { ...e, source: { ...e.source, document: "doc_1" } } : e)) };
+    const v2 = [{ name: "service-agreement.md", text: read("v2/service-agreement.md") }];
+    expect(checkBlackboard(byId, v2)).toEqual(checkBlackboard(board, v2));
+  });
+});
+
 describe("sample made by the real Blackboard MCP server", () => {
   const board = parseBlackboard(read("state.json"));
   const run = (v: string) => checkBlackboard(board, [{ name: "service-agreement.md", text: read(`${v}/service-agreement.md`) }]);

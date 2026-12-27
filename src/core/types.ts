@@ -15,7 +15,7 @@ export interface Blackboard {
   id?: string;
   task?: string;
   entries: Entry[];
-  documents: { name: string; text: string }[];
+  documents: { id?: string; name: string; text: string }[];
 }
 
 /** New version of a source document. `name` must match the name on the blackboard. */

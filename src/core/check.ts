@@ -110,8 +110,11 @@ export function checkBlackboard(bb: Blackboard, newDocs: NewDocument[]): Report 
     const quote = e.source?.evidence?.trim();
     if (!e.source || !quote) return { ...base, status: "unverified", reason: "No source quote to check." };
 
-    const document = e.source.document;
-    const versions = bb.documents.filter((d) => normalize(d.name) === normalize(document));
+    // Agents cite a document by its id ("doc_1") or by its name. An id means exactly that document.
+    const cited = e.source.document.trim();
+    const exact = bb.documents.find((d) => d.id === cited);
+    const document = exact?.name ?? e.source.document;
+    const versions = exact ? [exact] : bb.documents.filter((d) => normalize(d.name) === normalize(document));
     const newText = newByName.get(normalize(document));
     if (versions.length === 0) {
       return { ...base, document, status: "unverified", reason: "The original document is not on the blackboard." };
